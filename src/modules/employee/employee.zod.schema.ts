@@ -8,11 +8,7 @@ export const employeeSchema = z.object({
 
   cpf: z.string('CPF é obrigatório').min(11, 'CPF Incompleto'),
 
-  email: z
-    .email('Email é obrigatório.')
-    .refine((email) => email.endsWith('@tuaregue.com'), {
-      message: `Email deve terminar com ${'Tuaregue'}`,
-    }),
+  email: z.email('Email é obrigatório.'),
 
   password: z
     .string('Senha é obrigatória.')
