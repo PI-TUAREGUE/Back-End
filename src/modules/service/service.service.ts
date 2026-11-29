@@ -59,7 +59,7 @@ export class ServiceService {
   ): Promise<IService | null> {
     const scheduling = await SchedulingModel.findOne({
       service: id,
-      status: { $in: ['Agendado', 'Em progresso', 'Cancelado'] as any },
+      status: { $in: ['Agendado', 'Em progresso'] as any },
     }).exec();
 
     if (scheduling) {

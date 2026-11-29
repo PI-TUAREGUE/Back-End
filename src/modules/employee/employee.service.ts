@@ -126,7 +126,7 @@ export class EmployeeService {
 
     const scheduling = await SchedulingModel.findOne({
       employee: id,
-      status: { $in: ['Agendado', 'Em progresso', 'Cancelado'] as any },
+      status: { $in: ['Agendado', 'Em progresso'] as any },
     });
 
     if (scheduling && employee.roles.includes(EmployeeRole.MECHANIC)) {
