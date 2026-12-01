@@ -38,11 +38,31 @@ export class SchedulingService {
   constructor(private invitationService: InvitationService) {}
 
   async create(data: SchedulingDTO, senderId: string): Promise<IScheduling> {
-    if (data.endDate && new Date(data.endDate) <= data.startDate) {
+    const now = new Date();
+    const parsedStartDate = new Date(data.startDate);
+
+    if (isNaN(parsedStartDate.getTime())) {
+      throw new AppError('Data de início inválida.', 400);
+    }
+
+    if (parsedStartDate < now) {
       throw new AppError(
-        'A data de término deve ser posterior à data de início.',
+        'Não é possível agendar para uma data ou horário no passado.',
         400,
       );
+    }
+
+    if (data.endDate) {
+      const parsedEndDate = new Date(data.endDate);
+      if (isNaN(parsedEndDate.getTime())) {
+        throw new AppError('Data de término inválida.', 400);
+      }
+      if (parsedEndDate <= parsedStartDate) {
+        throw new AppError(
+          'A data de término deve ser posterior à data de início.',
+          400,
+        );
+      }
     }
 
     if (!data.service || data.service.length === 0) {
@@ -287,23 +307,35 @@ export class SchedulingService {
     id: string,
     startDate: Date,
   ): Promise<IScheduling | null> {
-    const scheduling = await SchedulingModel.findByIdAndUpdate(id);
+    const scheduling = await SchedulingModel.findById(id);
 
     if (!scheduling) {
       throw new AppError('Agendamento não encontrado.', 404);
     }
 
-    if (
-      scheduling.endDate &&
-      new Date(startDate) >= new Date(scheduling.endDate)
-    ) {
+    const parsedStartDate = new Date(startDate);
+    if (isNaN(parsedStartDate.getTime())) {
+      throw new AppError('Data de início inválida.', 400);
+    }
+
+    if (parsedStartDate < new Date()) {
       throw new AppError(
-        'A data de início não pode ser menor que a data de término.',
+        'Não é possível reagendar para uma data ou horário no passado.',
         400,
       );
     }
 
-    scheduling.startDate = startDate;
+    if (
+      scheduling.endDate &&
+      parsedStartDate >= new Date(scheduling.endDate)
+    ) {
+      throw new AppError(
+        'A data de início deve ser anterior à data de término.',
+        400,
+      );
+    }
+
+    scheduling.startDate = parsedStartDate;
     await scheduling.save();
 
     return scheduling;
@@ -316,14 +348,26 @@ export class SchedulingService {
       throw new AppError('Agendamento não encontrado.', 404);
     }
 
-    if (new Date(endDate) <= new Date(scheduling.startDate)) {
+    const parsedEndDate = new Date(endDate);
+    if (isNaN(parsedEndDate.getTime())) {
+      throw new AppError('Data de término inválida.', 400);
+    }
+
+    if (parsedEndDate < new Date()) {
       throw new AppError(
-        'A data de término não pode ser menor que a data de início.',
+        'A data de término não pode estar no passado.',
         400,
       );
     }
 
-    scheduling.endDate = endDate;
+    if (parsedEndDate <= new Date(scheduling.startDate)) {
+      throw new AppError(
+        'A data de término deve ser posterior à data de início.',
+        400,
+      );
+    }
+
+    scheduling.endDate = parsedEndDate;
     await scheduling.save();
 
     return scheduling;
