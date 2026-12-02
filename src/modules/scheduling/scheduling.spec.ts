@@ -58,19 +58,24 @@ const senderId = 'mechanic-1';
 
 const createSchedulingDTO = (
   overrides: Partial<SchedulingDTO> = {},
-): SchedulingDTO => ({
-  client: 'Cliente',
-  clientTel: '(11) 9 4356-8527',
-  plate: 'ABC-1234',
-  car: 'Carro',
-  startDate: new Date('2026-10-27T10:00:00.000Z'),
-  endDate: new Date('2026-10-27T11:00:00.000Z'),
-  employee: [senderId],
-  editors: [],
-  service: ['service-1'],
-  status: SchedulingStatus.SCHEDULED,
-  ...overrides,
-});
+): SchedulingDTO => {
+  const Start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const End = new Date(Start.getTime() + 60 * 60 * 1000);
+
+  return {
+    client: 'Cliente',
+    clientTel: '(11) 9 4356-8527',
+    plate: 'ABC-1234',
+    car: 'Carro',
+    startDate: Start,
+    endDate: End,
+    employee: [senderId],
+    editors: [],
+    service: ['service-1'],
+    status: SchedulingStatus.SCHEDULED,
+    ...overrides,
+  };
+};
 
 const expectAppError = async (
   promise: Promise<unknown>,
@@ -116,9 +121,21 @@ describe('SchedulingService.create', () => {
     schedulingService = new SchedulingService(new InvitationService());
   });
 
-  it('lança AppError com status 400 quando a data de término é anterior à de início', async () => {
+  it('lança AppError com status 400 quando a data de início está no passado', async () => {
+    const pastDate = new Date(Date.now() - 60 * 60 * 1000);
     const data = createSchedulingDTO({
-      endDate: new Date('2026-10-27T09:59:59.999Z'),
+      startDate: pastDate,
+      endDate: new Date(pastDate.getTime() + 2 * 60 * 60 * 1000),
+    });
+
+    await expectAppError(schedulingService.create(data, senderId), 400);
+  });
+
+  it('lança AppError com status 400 quando a data de término é anterior à de início', async () => {
+    const startDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const data = createSchedulingDTO({
+      startDate,
+      endDate: new Date(startDate.getTime() - 1),
     });
 
     await expectAppError(schedulingService.create(data, senderId), 400);
