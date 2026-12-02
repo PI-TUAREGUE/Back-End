@@ -9,10 +9,12 @@ export type ServiceDTO = Omit<IService, '_id' | 'createdAt' | 'updatedAt'>;
 
 export class ServiceService {
   async create(data: ServiceDTO): Promise<IService> {
-    const service = await ServiceModel.findOne({
-      name: data.name,
-    })
+    const normalizedName = data.name.trim();
+    const escapedName = normalizedName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+    const service = await ServiceModel.findOne({
+      name: { $regex: `^${escapedName}$`, $options: 'i' },
+    })
       .select('_id')
       .lean()
       .exec();
@@ -21,7 +23,10 @@ export class ServiceService {
       throw new AppError('Já existe um serviço com esse nome.', 409);
     }
 
-    const newService = await ServiceModel.create(data);
+    const newService = await ServiceModel.create({
+      ...data,
+      name: normalizedName,
+    });
     return await newService.populate('createdBy', 'name');
   }
 
